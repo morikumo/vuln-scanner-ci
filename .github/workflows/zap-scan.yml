@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      security-events: write  # Pour upload SARIF
+      security-events: write
 
     steps:
       - name: Checkout code
@@ -28,35 +28,51 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Installer les dépendances de l'app cible
+      - name: Installer les dépendances
         working-directory: app
         run: npm install
 
-      - name: Copier les routes vulnérables dans l'app
-        run: |
-          cp vulnerable.js app/vulnerable.js
-          cp index.js app/index.js
-
-      - name: Démarrer l'app cible en arrière-plan
+      - name: Démarrer l'app en arrière-plan
         working-directory: app
         run: |
-          ENABLE_VULN_ROUTES=true node index.js &
+          node index.js &
           echo "APP_PID=$!" >> $GITHUB_ENV
 
       - name: Attendre que l'app soit prête
         run: |
-          echo "Attente du démarrage de l'app..."
           for i in $(seq 1 15); do
             if curl -s http://localhost:3000/health > /dev/null; then
-              echo "✅ App disponible sur http://localhost:3000"
+              echo "✅ App disponible"
               break
             fi
-            echo "Tentative $i/15..."
             sleep 2
           done
 
       - name: Créer le dossier de rapports
         run: mkdir -p zap-reports
+
+      - name: OWASP ZAP Scan
+        run: |
+          docker run --rm \
+            --network host \
+            -v $(pwd)/zap-reports:/zap/wrk \
+            ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py \
+              -t http://localhost:3000 \
+              -r zap-report.html \
+              -I
+
+      - name: Arrêter l'app
+        if: always()
+        run: kill $APP_PID || true
+
+      - name: Upload rapport ZAP
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: zap-scan-report
+          path: zap-reports/zap-report.html
+          retention-days: 30
 
       # ── Scan ZAP Baseline (rapide — headers, misconfigs) ──
       - name: OWASP ZAP Baseline Scan
