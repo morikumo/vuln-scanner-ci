@@ -1,0 +1,24 @@
+{
+  "name": "vuln-scanner-ci",
+  "version": "1.0.0",
+  "description": "Application web volontairement vulnérable (OWASP Top 10) — scannée par OWASP ZAP en CI",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "test": "jest --coverage",
+    "test:ci": "jest --coverage --coverageReporters=lcov --coverageDirectory=./coverage"
+  },
+  "keywords": ["owasp", "security", "dast", "zap", "devsecops"],
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.18.2"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0",
+    "supertest": "^6.3.4"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "collectCoverageFrom": ["*.js", "!*.test.js"]
+  }
+}

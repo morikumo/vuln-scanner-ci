@@ -1,0 +1,68 @@
+---
+env:
+  contexts:
+    - name: "pipeline-demo"
+      urls:
+        - "http://localhost:3000"
+      includePaths:
+        - "http://localhost:3000.*"
+      excludePaths:
+        - "http://localhost:3000/health"
+  parameters:
+    failOnError: true
+    failOnWarning: false
+    progressToStdout: true
+
+jobs:
+  # ── Spider classique ──
+  - type: spider
+    parameters:
+      context: "pipeline-demo"
+      url: "http://localhost:3000"
+      maxDuration: 2
+      acceptCookies: false
+
+  # ── Spider Ajax (pour les apps JS) ──
+  - type: spiderAjax
+    parameters:
+      context: "pipeline-demo"
+      url: "http://localhost:3000"
+      maxDuration: 2
+
+  # ── Scan passif (analyse le trafic sans attaquer) ──
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 5
+
+  # ── Scan actif (teste les vulnérabilités) ──
+  - type: activeScan
+    parameters:
+      context: "pipeline-demo"
+      policy: "Default Policy"
+      maxScanDurationInMins: 10
+
+  # ── Rapport HTML ──
+  - type: report
+    parameters:
+      template: "traditional-html"
+      reportDir: "/zap/reports"
+      reportFile: "zap-report"
+      reportTitle: "OWASP ZAP — pipeline-demo Vulnerability Report"
+      reportDescription: "Rapport de scan automatique généré par le pipeline CI/CD"
+
+  # ── Rapport JSON (pour traitement programmatique) ──
+  - type: report
+    parameters:
+      template: "traditional-json"
+      reportDir: "/zap/reports"
+      reportFile: "zap-report"
+
+  # ── Seuils d'alerte — fait échouer le pipeline ──
+  - type: outputSummary
+    parameters:
+      format: "Long"
+    thresholds:
+      - name: "High"
+        action: "warn"   # warn = affiche sans bloquer
+      - name: "Medium"
+        action: "warn"
