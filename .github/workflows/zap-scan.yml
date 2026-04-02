@@ -2,9 +2,9 @@ name: OWASP ZAP Vulnerability Scan
 
 on:
   push:
-    branches: [main]
+    branches: [master]
   pull_request:
-    branches: [main]
+    branches: [master]
   schedule:
     - cron: '0 6 * * 1'  # Tous les lundis à 6h — scan hebdomadaire automatique
 
